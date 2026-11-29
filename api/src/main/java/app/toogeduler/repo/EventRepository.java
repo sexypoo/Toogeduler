@@ -64,4 +64,10 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @Query(
             "select count(distinct g) from Event e join e.groups g where e.createdAt >= :from and e.createdAt < :to")
     long countGroupsWithEventsCreatedBetween(@Param("from") Instant from, @Param("to") Instant to);
+
+    /** 기간 안에 "함께 되는 시간"에서 고른 시간으로 만든 그룹 일정 수(북극성 지표). 여러 그룹에 공유해도 한 번만 센다. */
+    @Query(
+            "select count(distinct e) from Event e join e.groups g where e.fromAvailability = true and e.createdAt >= :from and e.createdAt < :to")
+    long countConfirmedFromAvailabilityBetween(
+            @Param("from") Instant from, @Param("to") Instant to);
 }

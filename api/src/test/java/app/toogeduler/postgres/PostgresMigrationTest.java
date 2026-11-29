@@ -35,6 +35,14 @@ class PostgresMigrationTest extends PostgresTestBase {
         assertThat(flyway.info().pending()).isEmpty();
     }
 
+    /** V4(#117): 일정 출처 컬럼이 PostgreSQL 에도 생기고, 엔티티와 맞는다(컨텍스트가 validate 로 떴다). */
+    @Test
+    void eventSourceMigrationIsApplied() {
+        assertThat(flyway.info().applied())
+                .extracting(m -> m.getVersion().getVersion())
+                .contains("4");
+    }
+
     /** enum 값을 추가하면 CHECK 제약도 마이그레이션으로 고쳐야 한다. validate 는 CHECK 제약을 보지 않아서 저장으로 확인한다. */
     @Test
     void everyNotificationTypeFitsTheCheckConstraint() {
