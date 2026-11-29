@@ -14,6 +14,7 @@ import { ApiError, api } from "@/lib/api";
 import { EVENT_COLORS } from "@/lib/colors";
 import { deleteEventUrl } from "@/lib/event-cancel-announce";
 import { confirmedShareData, groupLabel } from "@/lib/event-share";
+import { availabilityDraft, eventRequestBody } from "@/lib/event-source";
 import { shareOrCopy } from "@/lib/invite-share";
 import { ruleEndingBefore, ruleExcluding, splitFollowing } from "@/lib/recurrence-cut";
 import { askReminderPermissionOnce, onAppForeground, remindersBlocked, syncReminders } from "@/lib/native-reminders";
@@ -213,18 +214,7 @@ export default function CalendarApp() {
   function bookSlot(group: Group, slot: Slot) {
     setAvailability(false);
     setAnchor(parseISO(slot.startAt));
-    setModal({
-      title: `${group.name} 모임`,
-      startAt: slot.startAt,
-      endAt: slot.endAt,
-      allDay: false,
-      visibility: "GROUP",
-      visibilities: ["GROUP"],
-      reminderMinutes: 30,
-      color: EVENT_COLORS.includes(group.color.toUpperCase()) ? group.color.toUpperCase() : EVENT_COLORS[0],
-      groupIds: [group.id],
-      announce: true,
-    });
+    setModal(availabilityDraft(group, slot));
   }
   async function logout() {
     setSigningOut(true);
@@ -303,7 +293,7 @@ export default function CalendarApp() {
         input.id && input.recurrenceRule
           ? shiftSeries(input as CalendarEvent, offsetIso(input.startAt!), offsetIso(input.endAt!))
           : { startAt: offsetIso(input.startAt!), endAt: offsetIso(input.endAt!) };
-      const body = { ...input, ...times, groupIds: input.groupIds || [] };
+      const body = eventRequestBody(input, times);
       if (input.id) await api(`/api/events/${input.id}`, { method: "PUT", body: JSON.stringify(body) });
       const created = input.id
         ? null

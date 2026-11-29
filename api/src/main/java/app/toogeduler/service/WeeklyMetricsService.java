@@ -14,8 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 운영자가 매주 사용량을 확인하는 주간 지표.
  *
- * <p>북극성 지표(주간 확정된 그룹 일정 수)의 근사치로 "지난 7일간 만든, 그룹이 연결된 일정 수"를 센다. 결과는 Railway 로그에서 {@code
- * weekly-metrics}로 찾을 수 있는 한 줄로 남긴다. 개인 식별 정보(이름·이메일·일정 제목)는 넣지 않고 숫자만 남긴다.
+ * <p>{@code groupEvents}는 "지난 7일간 만든, 그룹이 연결된 일정 수"이고, 북극성 지표(주간 확정된 그룹 일정 수)는 그중 "함께 되는 시간"에서 고른
+ * 시간으로 만든 것만 센 {@code confirmedFromAvailability}다. 결과는 Railway 로그에서 {@code weekly-metrics}로 찾을 수 있는
+ * 한 줄로 남긴다. 개인 식별 정보(이름·이메일·일정 제목)는 넣지 않고 숫자만 남긴다.
  */
 @Service
 @Slf4j
@@ -47,10 +48,12 @@ public class WeeklyMetricsService {
             long activeGroups,
             long usersAtGroupLimit,
             long groupsAtMemberLimit,
-            long largestGroup) {
+            long largestGroup,
+            long confirmedFromAvailability) {
         public String toLogLine() {
             return ("weekly-metrics from=%s to=%s newUsers=%d newGroups=%d joins=%d groupEvents=%d activeGroups=%d"
-                            + " usersAtGroupLimit=%d groupsAtMemberLimit=%d largestGroup=%d")
+                            + " usersAtGroupLimit=%d groupsAtMemberLimit=%d largestGroup=%d"
+                            + " confirmedFromAvailability=%d")
                     .formatted(
                             from,
                             to,
@@ -61,7 +64,8 @@ public class WeeklyMetricsService {
                             activeGroups,
                             usersAtGroupLimit,
                             groupsAtMemberLimit,
-                            largestGroup);
+                            largestGroup,
+                            confirmedFromAvailability);
         }
     }
 
@@ -80,7 +84,8 @@ public class WeeklyMetricsService {
                 events.countGroupsWithEventsCreatedBetween(from, now),
                 groupsPerUser.stream().filter(n -> n >= FREE_GROUP_LIMIT).count(),
                 membersPerGroup.stream().filter(n -> n >= FREE_MEMBER_LIMIT).count(),
-                membersPerGroup.stream().mapToLong(Long::longValue).max().orElse(0));
+                membersPerGroup.stream().mapToLong(Long::longValue).max().orElse(0),
+                events.countConfirmedFromAvailabilityBetween(from, now));
     }
 
     /** 매주 월요일 09:00(서울)에 지난 7일을 집계해 로그로 남긴다. */

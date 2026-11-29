@@ -114,7 +114,8 @@ class WeeklyMetricsServiceTest {
                 .isEqualTo(
                         "weekly-metrics from=2026-10-19T00:00:00Z to=2026-10-26T00:00:00Z"
                                 + " newUsers=1 newGroups=1 joins=0 groupEvents=1 activeGroups=1"
-                                + " usersAtGroupLimit=0 groupsAtMemberLimit=0 largestGroup=1");
+                                + " usersAtGroupLimit=0 groupsAtMemberLimit=0 largestGroup=1"
+                                + " confirmedFromAvailability=0");
         assertThat(output.getOut()).contains(line);
         for (String pii : new String[] {"secret.person@example.com", "홍길동", "비밀 모임", "병원 진료 예약"}) {
             assertThat(line).doesNotContain(pii);
@@ -185,7 +186,8 @@ class WeeklyMetricsServiceTest {
             "activeGroups=",
             "usersAtGroupLimit=",
             "groupsAtMemberLimit=",
-            "largestGroup="
+            "largestGroup=",
+            "confirmedFromAvailability="
         };
         int last = -1;
         for (String key : keys) {
@@ -193,7 +195,29 @@ class WeeklyMetricsServiceTest {
             assertThat(at).as(key).isGreaterThan(last);
             last = at;
         }
-        assertThat(line).endsWith(" largestGroup=0");
+        assertThat(line).endsWith(" largestGroup=0 confirmedFromAvailability=0");
+    }
+
+    @Test
+    void confirmedFromAvailabilityCountsOnlyGroupEventsBookedFromAvailability() {
+        User owner = user("booker@example.com", "예약자", INSIDE);
+        Group group = group(owner, "그룹", "t-avail", INSIDE);
+        Group other = group(owner, "다른 그룹", "t-avail-2", INSIDE);
+        member(group, owner, GroupMember.Role.OWNER, INSIDE);
+        event(owner, "함께 되는 시간에서 잡은 일정", INSIDE, true, group, other);
+        event(owner, "손으로 만든 그룹 일정", INSIDE, false, group);
+        // 그룹이 없는 일정과 기간 밖 일정은 출처가 "함께 되는 시간"이어도 세지 않는다.
+        event(owner, "개인 일정", INSIDE, true);
+        event(owner, "지난주 일정", OUTSIDE, true, group);
+        em.flush();
+
+        WeeklyMetricsService.WeeklyMetrics m = service.compute(NOW);
+
+        assertThat(m.confirmedFromAvailability()).isEqualTo(1);
+        assertThat(m.groupEvents()).isEqualTo(2);
+        assertThat(m.toLogLine())
+                .contains(" groupEvents=2 ")
+                .endsWith(" confirmedFromAvailability=1");
     }
 
     private User user(String email, String name, Instant createdAt) {
@@ -221,7 +245,17 @@ class WeeklyMetricsServiceTest {
     }
 
     private void event(User owner, String title, Instant createdAt, Group... linked) {
+        event(owner, title, createdAt, false, linked);
+    }
+
+    private void event(
+            User owner,
+            String title,
+            Instant createdAt,
+            boolean fromAvailability,
+            Group... linked) {
         Event e = new Event();
+        e.setFromAvailability(fromAvailability);
         e.setOwner(owner);
         e.setTitle(title);
         OffsetDateTime start = OffsetDateTime.of(2026, 10, 30, 10, 0, 0, 0, ZoneOffset.UTC);
