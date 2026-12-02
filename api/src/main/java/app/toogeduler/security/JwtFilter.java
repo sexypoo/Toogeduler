@@ -17,6 +17,7 @@ public class JwtFilter extends OncePerRequestFilter {
     private final JwtService jwt;
     private final UserRepository users;
     private final AuthCookies cookies;
+    private final BearerUsage bearerUsage;
 
     @Override
     protected void doFilterInternal(
@@ -33,11 +34,15 @@ public class JwtFilter extends OncePerRequestFilter {
             try {
                 users.findById(jwt.parse(token))
                         .ifPresent(
-                                user ->
-                                        SecurityContextHolder.getContext()
-                                                .setAuthentication(
-                                                        new UsernamePasswordAuthenticationToken(
-                                                                user, null, List.of())));
+                                user -> {
+                                    SecurityContextHolder.getContext()
+                                            .setAuthentication(
+                                                    new UsernamePasswordAuthenticationToken(
+                                                            user, null, List.of()));
+                                    // 쿠키 인증은 세지 않는다. #81(Bearer 경로 닫기) 시점을 정하는 근거.
+                                    if (value != null)
+                                        bearerUsage.bearerAuthenticated(user.getId());
+                                });
             } catch (Exception ignored) {
             }
         chain.doFilter(req, res);
