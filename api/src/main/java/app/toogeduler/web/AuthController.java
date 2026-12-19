@@ -3,6 +3,7 @@ package app.toogeduler.web;
 import app.toogeduler.domain.User;
 import app.toogeduler.repo.*;
 import app.toogeduler.security.AuthCookies;
+import app.toogeduler.security.BearerUsage;
 import app.toogeduler.security.DeviceTokens;
 import app.toogeduler.security.JwtService;
 import app.toogeduler.security.OAuthLoginCodes;
@@ -37,6 +38,7 @@ public class AuthController {
     private final OAuthLoginCodes loginCodes;
     private final DeviceTokens deviceTokens;
     private final AuthCookies cookies;
+    private final BearerUsage bearerUsage;
 
     /** "timing-only" 의 BCrypt 해시. 없는 계정에 대한 비밀번호 비교에만 쓴다. */
     private static final String TIMING_HASH =
@@ -180,6 +182,7 @@ public class AuthController {
         String device = body == null ? null : body.deviceToken();
         boolean ownDevice = u.getId().equals(deviceTokens.verify(device));
         cookies.signIn(res, jwt.create(u.getId()), ownDevice ? device : null);
+        bearerUsage.sessionUpgraded();
     }
 
     @GetMapping("/me")

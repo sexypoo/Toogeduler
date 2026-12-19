@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import app.toogeduler.domain.User;
 import app.toogeduler.repo.*;
 import app.toogeduler.security.AuthCookies;
+import app.toogeduler.security.BearerUsage;
 import app.toogeduler.security.DeviceTokens;
 import app.toogeduler.security.JwtService;
 import app.toogeduler.security.OAuthLoginCodes;
@@ -50,7 +51,8 @@ class AuthControllerLoginTest {
                         new LoginAttemptService(),
                         new OAuthLoginCodes(),
                         deviceTokens,
-                        new AuthCookies(true));
+                        new AuthCookies(true),
+                        new BearerUsage());
     }
 
     @Test
