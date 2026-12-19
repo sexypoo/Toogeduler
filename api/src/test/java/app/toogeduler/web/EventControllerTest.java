@@ -153,6 +153,52 @@ class EventControllerTest {
     }
 
     @Test
+    void createKeepsWhetherTheEventCameFromAvailability() {
+        when(events.save(any(Event.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        controller.create(auth(owner), withSource(input(""), true));
+
+        assertTrue(verifyAndGetSavedEvent().isFromAvailability());
+    }
+
+    @Test
+    void createWithoutSourceIsNotFromAvailability() {
+        when(events.save(any(Event.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        controller.create(auth(owner), input(""));
+
+        assertFalse(verifyAndGetSavedEvent().isFromAvailability());
+    }
+
+    @Test
+    void updateDoesNotChangeTheSource() {
+        // 출처는 만들 때만 정한다. 모달에서 시간을 바꾸거나 수정 요청에 false 가 와도 그대로 둔다.
+        event.setFromAvailability(true);
+        when(events.save(any(Event.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        controller.update(auth(owner), 10L, withSource(input(""), false));
+
+        assertTrue(verifyAndGetSavedEvent().isFromAvailability());
+    }
+
+    @Test
+    void moveDoesNotChangeTheSource() {
+        event.setFromAvailability(true);
+        when(events.save(any(Event.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        controller.move(
+                auth(owner),
+                10L,
+                Map.of(
+                        "startAt",
+                        "2026-08-03T12:00:00+09:00",
+                        "endAt",
+                        "2026-08-03T13:00:00+09:00"));
+
+        assertTrue(verifyAndGetSavedEvent().isFromAvailability());
+    }
+
+    @Test
     void weeklyRuleWithUntilStopsAfterTheUntilDate() {
         // 8월 3일(월)부터 매주, 끝나는 날은 2주 뒤 8월 17일(한국 시간 그날 끝): 3개월 범위에서도 3회만 나온다.
         event.setRecurrenceRule("FREQ=WEEKLY;UNTIL=20260817T145959Z");
@@ -476,6 +522,25 @@ class EventControllerTest {
                 "#168CF2",
                 Set.of(),
                 null);
+    }
+
+    private EventController.EventInput withSource(
+            EventController.EventInput b, Boolean fromAvailability) {
+        return new EventController.EventInput(
+                b.title(),
+                b.description(),
+                b.location(),
+                b.startAt(),
+                b.endAt(),
+                b.allDay(),
+                b.visibilities(),
+                b.visibility(),
+                b.recurrenceRule(),
+                b.reminderMinutes(),
+                b.color(),
+                b.groupIds(),
+                b.announce(),
+                fromAvailability);
     }
 
     private Event verifyAndGetSavedEvent() {

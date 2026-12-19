@@ -26,6 +26,7 @@ export type CalendarEvent = {
   publicToken: string;
   groupIds: number[];
   announce?: boolean;
+  fromAvailability?: boolean;
   instanceStart?: string;
   seriesStartAt?: string;
   seriesEndAt?: string;

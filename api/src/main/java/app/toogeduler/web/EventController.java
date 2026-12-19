@@ -39,7 +39,40 @@ public class EventController {
             @Min(0) @Max(10080) Integer reminderMinutes,
             @Pattern(regexp = "#[0-9A-Fa-f]{6}", message = "색상 값이 올바르지 않습니다.") String color,
             Set<Long> groupIds,
-            Boolean announce) {}
+            Boolean announce,
+            // "함께 되는 시간"에서 연 초안이면 true. 생성(POST)에서만 반영하고 수정에서는 무시한다.
+            Boolean fromAvailability) {
+        public EventInput(
+                String title,
+                String description,
+                String location,
+                OffsetDateTime startAt,
+                OffsetDateTime endAt,
+                boolean allDay,
+                Set<Event.Visibility> visibilities,
+                Event.Visibility visibility,
+                String recurrenceRule,
+                Integer reminderMinutes,
+                String color,
+                Set<Long> groupIds,
+                Boolean announce) {
+            this(
+                    title,
+                    description,
+                    location,
+                    startAt,
+                    endAt,
+                    allDay,
+                    visibilities,
+                    visibility,
+                    recurrenceRule,
+                    reminderMinutes,
+                    color,
+                    groupIds,
+                    announce,
+                    null);
+        }
+    }
 
     @GetMapping("/api/events")
     List<Map<String, Object>> calendar(
@@ -58,6 +91,7 @@ public class EventController {
         Event e = new Event();
         e.setOwner(user);
         apply(e, body, user);
+        e.setFromAvailability(Boolean.TRUE.equals(body.fromAvailability()));
         e.setPublicToken(UUID.randomUUID().toString());
         Event saved = events.save(e);
         // "그룹 멤버에게 알리기"를 고른 그룹 공개 일정이면 같은 그룹 멤버에게 알린다. 수정은 update에서 시간이 바뀐 경우만 따로 알린다.

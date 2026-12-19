@@ -69,6 +69,10 @@ public class Event {
             inverseJoinColumns = @JoinColumn(name = "group_id"))
     private Set<Group> groups = new HashSet<>();
 
+    /** "함께 되는 시간"에서 고른 시간으로 만든 일정인지. 만들 때만 정하고 수정·이동으로는 바뀌지 않는다(주간 지표용). */
+    @Column(nullable = false)
+    private boolean fromAvailability;
+
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 
